@@ -1,10 +1,12 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { useCart } from '../context/CartContext'
 
 import './Navbar.css'
 
 function Navbar() {
   const { user, isAuthenticated, loading, logout } = useAuth()
+  const { cartCount } = useCart()
 
   const navigate = useNavigate()
 
@@ -26,7 +28,15 @@ function Navbar() {
 
         <Link to="/products">Products</Link>
 
-        <Link to="/cart">Cart</Link>
+        <Link to="/cart" className="cart-nav-link">
+          Cart
+
+          {isAuthenticated && cartCount > 0 && (
+            <span className="cart-badge">
+              {cartCount}
+            </span>
+          )}
+        </Link>
 
         {!loading && (
           isAuthenticated ? (

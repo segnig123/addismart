@@ -255,3 +255,28 @@
     margin-top: 0;
   }
 }
+.item-available {
+  color: #198754;
+  font-size: 13px;
+  margin-top: 8px;
+}
+
+.item-unavailable {
+  color: #dc3545;
+  font-size: 13px;
+  margin-top: 8px;
+}
+
+.stock-warning {
+  color: #dc3545;
+  font-size: 13px;
+  margin-top: 10px;
+}
+
+.cart-error {
+  background: #ffe5e5;
+  color: #b42318;
+  padding: 12px 16px;
+  border-radius: 6px;
+  margin-bottom: 20px;
+}

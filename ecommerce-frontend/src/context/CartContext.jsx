@@ -4,6 +4,7 @@ import {
   useEffect,
   useState,
   useCallback,
+  useRef,
 } from 'react'
 
 import api from '../services/api'
@@ -16,6 +17,7 @@ const EMPTY_CART = {
   total: 0,
 }
 
+// Extract useful error messages from Django
 function getErrorMessage(error) {
   const data = error.response?.data
 
@@ -24,21 +26,39 @@ function getErrorMessage(error) {
   }
 
   if (data && typeof data === 'object') {
-    return Object.values(data).flat().join(' ')
+    if (data.detail) {
+      return data.detail
+    }
+
+    return Object.entries(data)
+      .map(([field, messages]) => {
+        const message = Array.isArray(messages)
+          ? messages.join(', ')
+          : String(messages)
+
+        return `${field}: ${message}`
+      })
+      .join(' ')
   }
 
   return error.message || 'Something went wrong.'
 }
 
 export function CartProvider({ children }) {
-  const { isAuthenticated, loading: authLoading } = useAuth()
+  const {
+    isAuthenticated,
+    loading: authLoading,
+  } = useAuth()
 
   const [cart, setCart] = useState(EMPTY_CART)
   const [loading, setLoading] = useState(false)
   const [updating, setUpdating] = useState(false)
   const [error, setError] = useState('')
 
-  // Retrieve cart from Django
+  // Prevent simultaneous cart modifications
+  const mutationLock = useRef(false)
+
+  // 1. Retrieve cart from Django
   const fetchCart = useCallback(async ({ silent = false } = {}) => {
     if (!isAuthenticated) {
       setCart(EMPTY_CART)
@@ -83,87 +103,63 @@ export function CartProvider({ children }) {
     }
   }, [authLoading, isAuthenticated, fetchCart])
 
-  // Add product to cart
-  const addToCart = async (productId, quantity = 1) => {
+  // Common function for cart modifications
+  const runCartMutation = async (request) => {
+    if (mutationLock.current) return
+
+    mutationLock.current = true
     setUpdating(true)
     setError('')
 
     try {
-      await api.post('/api/cart/items/', {
+      await request()
+
+      // Retrieve the updated cart from Django
+      await fetchCart({ silent: true })
+
+    } catch (err) {
+      setError(getErrorMessage(err))
+      throw err
+
+    } finally {
+      mutationLock.current = false
+      setUpdating(false)
+    }
+  }
+
+  // 2. Add product to cart
+  const addToCart = async (productId, quantity = 1) => {
+    return runCartMutation(() =>
+      api.post('/api/cart/items/', {
         product_id: productId,
         quantity,
       })
-
-      await fetchCart({ silent: true })
-
-    } catch (err) {
-      setError(getErrorMessage(err))
-      throw err
-
-    } finally {
-      setUpdating(false)
-    }
+    )
   }
 
-  // Update cart item quantity
+  // 3. Update cart item quantity
   const updateCartItem = async (itemId, quantity) => {
     if (quantity < 1) return
 
-    setUpdating(true)
-    setError('')
-
-    try {
-      await api.patch(`/api/cart/items/${itemId}/`, {
+    return runCartMutation(() =>
+      api.patch(`/api/cart/items/${itemId}/`, {
         quantity,
       })
-
-      await fetchCart({ silent: true })
-
-    } catch (err) {
-      setError(getErrorMessage(err))
-      throw err
-
-    } finally {
-      setUpdating(false)
-    }
+    )
   }
 
-  // Remove product from cart
+  // 4. Remove product from cart
   const removeFromCart = async (itemId) => {
-    setUpdating(true)
-    setError('')
-
-    try {
-      await api.delete(`/api/cart/items/${itemId}/`)
-
-      await fetchCart({ silent: true })
-
-    } catch (err) {
-      setError(getErrorMessage(err))
-      throw err
-
-    } finally {
-      setUpdating(false)
-    }
+    return runCartMutation(() =>
+      api.delete(`/api/cart/items/${itemId}/`)
+    )
   }
 
-  // Clear entire cart
+  // 5. Clear entire cart
   const clearCart = async () => {
-    setUpdating(true)
-    setError('')
-
-    try {
-      await api.delete('/api/cart/clear/')
-
-      setCart(EMPTY_CART)
-
-    } catch (err) {
-      setError(getErrorMessage(err))
-      throw err
-
-    } finally {
-      setUpdating(false)
-    }
+    return runCartMutation(() =>
+      api.delete('/api/cart/clear/')
+    )
   }
 
   // Calculate total number of products
@@ -172,12 +168,14 @@ export function CartProvider({ children }) {
     0
   )
 
+  // Share cart functionality with the application
   const value = {
     cart,
     loading,
     updating,
     error,
     cartCount,
+
     fetchCart,
     addToCart,
     updateCartItem,
@@ -194,5 +192,11 @@ export function CartProvider({ children }) {
 
 // Custom hook
 export function useCart() {
-  return useContext(CartContext)
+  const context = useContext(CartContext)
+
+  if (!context) {
+    throw new Error('useCart must be used inside CartProvider')
+  }
+
+  return context
 }

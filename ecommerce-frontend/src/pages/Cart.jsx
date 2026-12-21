@@ -21,6 +21,8 @@ function Cart() {
   }
 
   const handleUpdate = async (itemId, quantity) => {
+    if (updating || quantity < 1) return
+
     try {
       await updateCartItem(itemId, quantity)
     } catch (err) {
@@ -29,6 +31,8 @@ function Cart() {
   }
 
   const handleRemove = async (itemId) => {
+    if (updating) return
+
     try {
       await removeFromCart(itemId)
     } catch (err) {
@@ -37,9 +41,13 @@ function Cart() {
   }
 
   const handleClearCart = async () => {
-    if (!window.confirm('Are you sure you want to clear your cart?')) {
-      return
-    }
+    if (updating) return
+
+    const confirmed = window.confirm(
+      'Are you sure you want to clear your cart?'
+    )
+
+    if (!confirmed) return
 
     try {
       await clearCart()
@@ -58,7 +66,9 @@ function Cart() {
       <h1>My Shopping Cart</h1>
 
       {error && (
-        <p className="cart-error">{error}</p>
+        <div className="cart-error">
+          {error}
+        </div>
       )}
 
       {items.length === 0 ? (
@@ -86,6 +96,17 @@ function Cart() {
               const product = item.product
 
               const image = product.image || product.image_url
+
+              const stock = Number(product.stock_quantity)
+
+              const available =
+                product.is_active && stock > 0
+
+              const canIncrease =
+                available && item.quantity < stock
+
+              const exceedsStock =
+                item.quantity > stock
 
               return (
                 <div className="cart-item" key={item.id}>
@@ -115,14 +136,20 @@ function Cart() {
                       {formatPrice(product.price)}
                     </p>
 
+                    {/* Availability */}
+                    <p className={available ? 'item-available' : 'item-unavailable'}>
+                      {available
+                        ? `${stock} units available`
+                        : 'Currently unavailable'}
+                    </p>
+
                     {/* Quantity Controls */}
                     <div className="cart-quantity">
 
                       <button
-                        onClick={() => handleUpdate(
-                          item.id,
-                          item.quantity - 1
-                        )}
+                        onClick={() =>
+                          handleUpdate(item.id, item.quantity - 1)
+                        }
                         disabled={updating || item.quantity <= 1}
                       >
                         −
@@ -131,19 +158,21 @@ function Cart() {
                       <span>{item.quantity}</span>
 
                       <button
-                        onClick={() => handleUpdate(
-                          item.id,
-                          item.quantity + 1
-                        )}
-                        disabled={
-                          updating ||
-                          item.quantity >= product.stock_quantity
+                        onClick={() =>
+                          handleUpdate(item.id, item.quantity + 1)
                         }
+                        disabled={updating || !canIncrease}
                       >
                         +
                       </button>
 
                     </div>
+
+                    {exceedsStock && (
+                      <p className="stock-warning">
+                        Please reduce the quantity to {stock} or less.
+                      </p>
+                    )}
 
                   </div>
 
@@ -187,10 +216,12 @@ function Cart() {
             <div className="summary-row">
               <span>Products</span>
 
-              <span>{items.reduce(
-                (total, item) => total + item.quantity,
-                0
-              )}</span>
+              <span>
+                {items.reduce(
+                  (total, item) => total + item.quantity,
+                  0
+                )}
+              </span>
             </div>
 
             <div className="summary-row">
@@ -205,7 +236,10 @@ function Cart() {
               <span>{formatPrice(cart.total)}</span>
             </div>
 
-            <button className="checkout-button" disabled>
+            <button
+              className="checkout-button"
+              disabled
+            >
               Proceed to Checkout
             </button>
 

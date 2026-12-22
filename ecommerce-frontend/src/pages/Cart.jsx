@@ -236,12 +236,9 @@ function Cart() {
               <span>{formatPrice(cart.total)}</span>
             </div>
 
-            <button
-              className="checkout-button"
-              disabled
-            >
+            <Link to="/checkout" className="checkout-button">
               Proceed to Checkout
-            </button>
+            </Link>
 
             <Link to="/products" className="continue-shopping">
               Continue Shopping

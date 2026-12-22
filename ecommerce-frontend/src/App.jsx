@@ -9,6 +9,7 @@ import ProductDetails from './pages/ProductDetails'
 import Login from './pages/Login'
 import Register from './pages/Register'
 import Cart from './pages/Cart'
+import Checkout from './pages/Checkout'
 import Profile from './pages/Profile'
 
 function App() {
@@ -35,6 +36,14 @@ function App() {
           }
         />
 
+        <Route
+          path="/checkout"
+          element={
+            <ProtectedRoute>
+              <Checkout />
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="/profile"
           element={

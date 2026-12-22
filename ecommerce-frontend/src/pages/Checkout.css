@@ -1,0 +1,18 @@
+.checkout-page { max-width: 1100px; margin: 50px auto; padding: 20px; }
+.checkout-page h1 { margin-bottom: 30px; }
+.checkout-layout { display: grid; grid-template-columns: 1fr 380px; gap: 30px; align-items: start; }
+.checkout-card { background: white; border: 1px solid #eee; border-radius: 10px; padding: 25px; min-width: 0; }
+.checkout-card h2 { font-size: 20px; margin-bottom: 20px; }
+.checkout-card label { display: block; font-weight: bold; margin: 16px 0 6px; }
+.checkout-card input, .checkout-card textarea { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 6px; font: inherit; }
+.checkout-card [aria-invalid="true"] { border-color: #b42318; }
+.field-error { color: #b42318; font-size: 14px; margin-top: 6px; }
+.checkout-card button { width: 100%; margin: 24px 0 10px; padding: 14px; background: #171717; color: white; border: 0; border-radius: 6px; font-weight: bold; cursor: pointer; }
+.checkout-card button:disabled { opacity: 0.5; cursor: not-allowed; }
+.checkout-card ul { list-style: none; }
+.checkout-card li { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.checkout-card li img, .no-image { width: 60px; height: 60px; flex-shrink: 0; object-fit: contain; background: #f1f1f1; border-radius: 6px; }
+.checkout-card li div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }
+.checkout-total { display: flex; justify-content: space-between; border-top: 1px solid #ddd; padding-top: 18px; font-size: 20px; font-weight: bold; }
+.checkout-status { text-align: center; margin: 80px 20px; }
+@media (max-width: 850px) { .checkout-layout { grid-template-columns: 1fr; } }

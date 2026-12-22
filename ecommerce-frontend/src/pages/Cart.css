@@ -180,8 +180,9 @@
   border: none;
   border-radius: 6px;
   font-weight: bold;
-  cursor: not-allowed;
-  opacity: 0.5;
+  display: block;
+  text-align: center;
+  text-decoration: none;
 }
 
 .continue-shopping {

@@ -17,6 +17,25 @@ api.interceptors.request.use((config) => {
   return config
 })
 
+// Requests that fail together must share one refresh:
+// Django blacklists a refresh token after its first use
+let refreshing = null
+
+function refreshTokens(refresh) {
+  refreshing ??= axios
+    .post(`${baseURL}/api/accounts/token/refresh/`, { refresh })
+    .then(({ data }) => {
+      localStorage.setItem('access', data.access)
+      if (data.refresh) localStorage.setItem('refresh', data.refresh)
+      return data.access
+    })
+    .finally(() => {
+      refreshing = null
+    })
+
+  return refreshing
+}
+
 // Handle expired access tokens
 api.interceptors.response.use(
   (response) => response,
@@ -40,18 +59,7 @@ api.interceptors.response.use(
       originalRequest._retry = true
 
       try {
-        const response = await axios.post(
-          `${baseURL}/api/accounts/token/refresh/`,
-          { refresh: refreshToken }
-        )
-
-        const newAccessToken = response.data.access
-
-        localStorage.setItem('access', newAccessToken)
-
-        if (response.data.refresh) {
-          localStorage.setItem('refresh', response.data.refresh)
-        }
+        const newAccessToken = await refreshTokens(refreshToken)
 
         originalRequest.headers.Authorization =
           `Bearer ${newAccessToken}`

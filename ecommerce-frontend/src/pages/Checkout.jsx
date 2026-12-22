@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useCart } from '../context/CartContext'
+import api from '../services/api'
+import { errorMessage, startPayment } from '../services/payments'
 import './Checkout.css'
 
 const price = (value) => `$${Number(value).toFixed(2)}`
@@ -23,21 +25,37 @@ function Checkout() {
   const { cart, loading, updating, error } = useCart()
   const [form, setForm] = useState({ shipping_address: '', shipping_phone: '' })
   const [errors, setErrors] = useState({})
-  const [ready, setReady] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState('')
 
   const handleChange = (e) => {
     const { name, value } = e.target
     setForm((current) => ({ ...current, [name]: value }))
     setErrors((current) => ({ ...current, [name]: undefined }))
-    setReady(false)
+    setSubmitError('')
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
+    if (submitting) return
+
     const found = validate(form)
     setErrors(found)
-    // Lesson 3 replaces this with the order request
-    setReady(Object.keys(found).length === 0)
+    if (Object.keys(found).length > 0) return
+
+    setSubmitting(true)
+    setSubmitError('')
+
+    try {
+      const { data } = await api.post('/api/orders/checkout/', {
+        shipping_address: form.shipping_address.trim(),
+        shipping_phone: form.shipping_phone.trim(),
+      })
+      await startPayment(data.id) // leaves this page for Stripe
+    } catch (err) {
+      setSubmitError(errorMessage(err))
+      setSubmitting(false)
+    }
   }
 
   // A cart from Django has an id; until then it has not loaded
@@ -58,10 +76,8 @@ function Checkout() {
     )
   }
 
-  const blocked = cart.items.some(
-    ({ product, quantity }) =>
-      !product.is_active || quantity > product.stock_quantity
-  )
+  // Django checks stock: an earlier unpaid order of yours may be holding it
+  const blocked = cart.items.some(({ product }) => !product.is_active)
 
   return (
     <main className="checkout-page">
@@ -106,15 +122,13 @@ function Checkout() {
             </p>
           )}
 
-          <button type="submit" disabled={updating || blocked}>
-            Place order
-          </button>
-
-          {ready && (
-            <p role="status">
-              Details look good. Ordering is not connected yet.
-            </p>
+          {submitError && (
+            <p className="field-error" role="alert">{submitError}</p>
           )}
+
+          <button type="submit" disabled={updating || blocked || submitting}>
+            {submitting ? 'Opening secure payment...' : 'Place order and pay'}
+          </button>
         </form>
 
         <aside className="checkout-card">
@@ -134,6 +148,7 @@ function Checkout() {
               )
             })}
           </ul>
+          <p>Shipping: Free</p>
           <p className="checkout-total">
             <span>Total</span>
             <span>{price(cart.total)}</span>

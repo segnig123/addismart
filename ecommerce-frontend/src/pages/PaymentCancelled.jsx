@@ -3,7 +3,6 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import api from '../services/api'
 import { useCart } from '../context/CartContext'
 import { errorMessage, startPayment } from '../services/payments'
-import './Checkout.css'
 
 function PaymentCancelled() {
   const [params] = useSearchParams()

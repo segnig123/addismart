@@ -1,12 +1,23 @@
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import api from '../services/api'
 import ProductCard from '../components/ProductCard'
-import './Products.css'
 
 function Products() {
   const [products, setProducts] = useState([])
   const [categories, setCategories] = useState([])
-  const [selectedCategory, setSelectedCategory] = useState('all')
+  const [params, setParams] = useSearchParams()
+  const selectedCategory = params.get('category') || 'all'
+  const query = params.get('q') || ''
+  const sort = params.get('sort') || ''
+
+  const setParam = (key, value) => {
+    const next = new URLSearchParams(params)
+    if (value && value !== 'all') next.set(key, value)
+    else next.delete(key)
+    setParams(next, { replace: true })
+  }
+  const setSelectedCategory = (value) => setParam('category', value)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -50,12 +61,15 @@ function Products() {
     fetchData()
   }, [])
 
-  const filteredProducts =
-    selectedCategory === 'all'
-      ? products
-      : products.filter(
-          product => product.category === Number(selectedCategory)
-        )
+  const filteredProducts = products.filter((product) =>
+    (selectedCategory === 'all' || product.category === Number(selectedCategory)) &&
+    `${product.name} ${product.description || ''}`.toLowerCase().includes(query.trim().toLowerCase())
+  )
+
+  if (sort) {
+    const direction = sort === 'price-asc' ? 1 : -1
+    filteredProducts.sort((x, y) => direction * (x.price - y.price))
+  }
 
   if (loading) {
     return <h2>Loading products...</h2>
@@ -69,6 +83,16 @@ function Products() {
     <div className="products-page">
 
       <h1>Our Products</h1>
+
+      <div className="toolbar">
+        <input type="search" aria-label="Filter by name" placeholder="Filter by name"
+          value={query} onChange={(e) => setParam('q', e.target.value)} />
+        <select aria-label="Sort" value={sort} onChange={(e) => setParam('sort', e.target.value)}>
+          <option value="">Default order</option>
+          <option value="price-asc">Price: low to high</option>
+          <option value="price-desc">Price: high to low</option>
+        </select>
+      </div>
 
       <div className="category-filters">
 
@@ -98,7 +122,7 @@ function Products() {
       </p>
 
       {filteredProducts.length === 0 ? (
-        <p>No products found in this category.</p>
+        <p>No products match. Try another search or category.</p>
       ) : (
         <div className="products-grid">
           {filteredProducts.map(product => (

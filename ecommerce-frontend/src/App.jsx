@@ -1,4 +1,4 @@
-import { Routes, Route } from 'react-router-dom'
+import { Routes, Route, Link } from 'react-router-dom'
 
 import Navbar from './components/Navbar'
 import ProtectedRoute from './components/ProtectedRoute'
@@ -75,7 +75,7 @@ function App() {
         {/* 404 */}
         <Route
           path="*"
-          element={<h1>404 - Page Not Found</h1>}
+          element={<main className="checkout-status"><h2>Page not found</h2><Link to="/">Go to the homepage</Link></main>}
         />
 
       </Routes>

@@ -4,7 +4,6 @@ import { Link } from 'react-router-dom'
 import api from '../services/api'
 import ProductCard from '../components/ProductCard'
 
-import './Home.css'
 
 function Home() {
   const [products, setProducts] = useState([])
@@ -35,28 +34,18 @@ function Home() {
   return (
     <main className="home-page">
 
-      {/* Hero Section */}
       <section className="hero">
-        <div className="hero-content">
-
-          <p className="hero-subtitle">
-            WELCOME TO AddisMart 
-          </p>
-
-          <h1>
-            Your Next Favorite
-            <span> Is Here.</span>
-          </h1>
-
-          <p className="hero-description">
-            Discover quality products at great prices.
-            Find everything you need in one place.
-          </p>
-
-          <Link to="/products" className="shop-button">
-            Shop Now
-          </Link>
-
+        <div>
+          <h1>Good finds, delivered to your door.</h1>
+          <p>Shop AddisMart, Ethiopia’s online store, and pay securely by card.</p>
+          <Link to="/products" className="btn accent">Shop now</Link>
+        </div>
+        <div className="hero-art">
+          {products.filter((p) => p.image || p.image_url).slice(0, 3).map((p) => (
+            <Link key={p.id} to={`/products/${p.id}`}>
+              <img src={p.image || p.image_url} alt={p.name} />
+            </Link>
+          ))}
         </div>
       </section>
 
@@ -66,15 +55,12 @@ function Home() {
         <div className="section-heading">
 
           <div>
-            <p className="section-subtitle">
-              OUR COLLECTION
-            </p>
 
             <h2>Featured Products</h2>
           </div>
 
           <Link to="/products" className="view-all">
-            View All Products →
+            View All Products
           </Link>
 
         </div>
@@ -107,21 +93,21 @@ function Home() {
       <section className="benefits-section">
 
         <div className="benefit">
-          <h3>🚚 Fast Delivery</h3>
+          <h3>Fast Delivery</h3>
           <p>
             Convenient delivery for your orders.
           </p>
         </div>
 
         <div className="benefit">
-          <h3>🔒 Secure Payments</h3>
+          <h3>Secure Payments</h3>
           <p>
             Shop with confidence using secure payments.
           </p>
         </div>
 
         <div className="benefit">
-          <h3>💬 Customer Support</h3>
+          <h3>Customer Support</h3>
           <p>
             We're here to help when you need us.
           </p>

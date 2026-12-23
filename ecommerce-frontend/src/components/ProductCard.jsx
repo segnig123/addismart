@@ -1,46 +1,48 @@
-import { Link } from 'react-router-dom'
-import './ProductCard.css'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
+import { useCart } from '../context/CartContext'
+import { errorMessage } from '../services/payments'
 
 function ProductCard({ product, categories = [] }) {
-  const image = product.image || product.image_url
+  const { isAuthenticated } = useAuth()
+  const { addToCart, updating } = useCart()
+  const navigate = useNavigate()
+  const [status, setStatus] = useState('')
 
-  const category = categories.find(
-    category => category.id === product.category
-  )
+  const image = product.image || product.image_url
+  const category = categories.find((c) => c.id === product.category)
+  const soldOut = product.is_active === false ||
+    (product.stock_quantity != null && Number(product.stock_quantity) <= 0)
+  const url = `/products/${product.id}`
+
+  const handleAdd = async () => {
+    if (!isAuthenticated) return navigate('/login')
+    setStatus('')
+    try {
+      await addToCart(product.id, 1)
+      setStatus('Added to cart')
+    } catch (err) {
+      setStatus(errorMessage(err))
+    }
+  }
 
   return (
-    <div className="product-card">
-
-      <div className="product-image">
-        {image ? (
-          <img src={image} alt={product.name} />
-        ) : (
-          <div className="no-image">No Image</div>
-        )}
-      </div>
-
+    <article className="product-card">
+      <Link to={url} className="product-image" tabIndex={-1}>
+        {image ? <img src={image} alt={product.name} loading="lazy" /> : <span>No image</span>}
+      </Link>
       <div className="product-info">
-
-        <span className="product-category">
-          {category?.name || 'Uncategorized'}
-        </span>
-
-        <h3>{product.name}</h3>
-
-        <p className="product-price">
-          ${Number(product.price).toFixed(2)}
-        </p>
-
-        <Link
-          to={`/products/${product.id}`}
-          className="view-button"
-        >
-          View Details
-        </Link>
-
+        {category && <span className="muted">{category.name}</span>}
+        <h3><Link to={url}>{product.name}</Link></h3>
+        {product.rating != null && <span>★ {Number(product.rating).toFixed(1)}</span>}
+        <p className="product-price">${Number(product.price).toFixed(2)}</p>
+        <button className="btn" onClick={handleAdd} disabled={soldOut || updating}>
+          {soldOut ? 'Out of stock' : 'Add to cart'}
+        </button>
+        <p className="card-status" role="status">{status}</p>
       </div>
-
-    </div>
+    </article>
   )
 }
 

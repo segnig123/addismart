@@ -3,7 +3,6 @@ import { Link, useNavigate } from 'react-router-dom'
 
 import { useAuth } from '../context/AuthContext'
 
-import './Auth.css'
 
 function Register() {
   const navigate = useNavigate()
@@ -83,11 +82,11 @@ function Register() {
         <form onSubmit={handleSubmit}>
 
           <div className="form-group">
-            <label>Username</label>
+            <label htmlFor="username">Username</label>
 
             <input
               type="text"
-              name="username"
+              name="username" id="username"
               placeholder="Choose a username"
               value={formData.username}
               onChange={handleChange}
@@ -96,11 +95,11 @@ function Register() {
           </div>
 
           <div className="form-group">
-            <label>Email</label>
+            <label htmlFor="email">Email</label>
 
             <input
               type="email"
-              name="email"
+              name="email" id="email"
               placeholder="Enter your email"
               value={formData.email}
               onChange={handleChange}
@@ -109,11 +108,11 @@ function Register() {
           </div>
 
           <div className="form-group">
-            <label>Password</label>
+            <label htmlFor="password">Password</label>
 
             <input
               type="password"
-              name="password"
+              name="password" id="password"
               placeholder="Create a password"
               value={formData.password}
               onChange={handleChange}
@@ -123,11 +122,11 @@ function Register() {
           </div>
 
           <div className="form-group">
-            <label>Confirm Password</label>
+            <label htmlFor="confirmPassword">Confirm Password</label>
 
             <input
               type="password"
-              name="confirmPassword"
+              name="confirmPassword" id="confirmPassword"
               placeholder="Confirm your password"
               value={formData.confirmPassword}
               onChange={handleChange}

@@ -3,7 +3,6 @@ import { Link, useNavigate } from 'react-router-dom'
 
 import { useAuth } from '../context/AuthContext'
 
-import './Auth.css'
 
 function Login() {
   const navigate = useNavigate()
@@ -60,11 +59,11 @@ function Login() {
         <form onSubmit={handleSubmit}>
 
           <div className="form-group">
-            <label>Username</label>
+            <label htmlFor="username">Username</label>
 
             <input
               type="text"
-              name="username"
+              name="username" id="username"
               placeholder="Enter your username"
               value={formData.username}
               onChange={handleChange}
@@ -73,11 +72,11 @@ function Login() {
           </div>
 
           <div className="form-group">
-            <label>Password</label>
+            <label htmlFor="password">Password</label>
 
             <input
               type="password"
-              name="password"
+              name="password" id="password"
               placeholder="Enter your password"
               value={formData.password}
               onChange={handleChange}

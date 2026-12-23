@@ -3,7 +3,6 @@ import { Link, useSearchParams } from 'react-router-dom'
 import api from '../services/api'
 import { useCart } from '../context/CartContext'
 import { errorMessage } from '../services/payments'
-import './Checkout.css'
 
 const MAX_CHECKS = 15
 

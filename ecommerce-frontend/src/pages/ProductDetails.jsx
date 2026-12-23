@@ -5,7 +5,6 @@ import api from '../services/api'
 import { useCart } from '../context/CartContext'
 import { useAuth } from '../context/AuthContext'
 
-import './ProductDetails.css'
 
 function ProductDetails() {
   const { id } = useParams()
@@ -84,6 +83,8 @@ function ProductDetails() {
   return (
     <main className="product-details-page">
 
+      <Link to="/products" className="back-link">Back to products</Link>
+
       <div className="product-details-container">
 
         {/* Product Image */}
@@ -101,10 +102,6 @@ function ProductDetails() {
 
         {/* Product Information */}
         <div className="details-info">
-
-          <p className="details-label">
-            PRODUCT DETAILS
-          </p>
 
           <h1>{product.name}</h1>
 
@@ -188,7 +185,7 @@ function ProductDetails() {
 
           {message && (
             <Link to="/cart" className="view-cart-link">
-              View Shopping Cart →
+              View Shopping Cart
             </Link>
           )}
 

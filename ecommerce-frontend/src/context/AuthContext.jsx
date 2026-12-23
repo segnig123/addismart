@@ -25,8 +25,11 @@ export function AuthProvider({ children }) {
       } catch (error) {
         console.error('Authentication initialization failed:', error)
 
-        localStorage.removeItem('access')
-        localStorage.removeItem('refresh')
+        // Keep the tokens if the API was only unreachable
+        if (error.response?.status === 401) {
+          localStorage.removeItem('access')
+          localStorage.removeItem('refresh')
+        }
 
         setUser(null)
 
@@ -36,6 +39,14 @@ export function AuthProvider({ children }) {
     }
 
     initializeAuth()
+  }, [])
+
+  // The API layer reports when the session can no longer be refreshed
+  useEffect(() => {
+    const handleExpired = () => setUser(null)
+
+    window.addEventListener('auth:expired', handleExpired)
+    return () => window.removeEventListener('auth:expired', handleExpired)
   }, [])
 
   // Register user

@@ -17,17 +17,33 @@ api.interceptors.request.use((config) => {
   return config
 })
 
-// Requests that fail together must share one refresh:
-// Django blacklists a refresh token after its first use
+// The API rotates refresh tokens and blacklists the old one, so requests
+// that fail together must share a single refresh call.
 let refreshing = null
 
-function refreshTokens(refresh) {
+function refreshAccessToken() {
   refreshing ??= axios
-    .post(`${baseURL}/api/accounts/token/refresh/`, { refresh })
+    .post(`${baseURL}/api/accounts/token/refresh/`, {
+      refresh: localStorage.getItem('refresh'),
+    })
     .then(({ data }) => {
       localStorage.setItem('access', data.access)
-      if (data.refresh) localStorage.setItem('refresh', data.refresh)
+
+      if (data.refresh) {
+        localStorage.setItem('refresh', data.refresh)
+      }
+
       return data.access
+    })
+    .catch((error) => {
+      // Log out only if the token was rejected, not on a network error
+      if (error.response?.status === 401) {
+        localStorage.removeItem('access')
+        localStorage.removeItem('refresh')
+        window.dispatchEvent(new Event('auth:expired'))
+      }
+
+      throw error
     })
     .finally(() => {
       refreshing = null
@@ -50,28 +66,22 @@ api.interceptors.response.use(
       !originalRequest.url.includes('/api/accounts/token/') &&
       !originalRequest.url.includes('/api/accounts/token/refresh/')
     ) {
-      const refreshToken = localStorage.getItem('refresh')
-
-      if (!refreshToken) {
+      if (!localStorage.getItem('refresh')) {
         return Promise.reject(error)
       }
 
       originalRequest._retry = true
 
-      try {
-        const newAccessToken = await refreshTokens(refreshToken)
+      // Another request may already have replaced the expired token
+      const current = localStorage.getItem('access')
+      const stale =
+        originalRequest.headers.Authorization !== `Bearer ${current}`
+      const newAccessToken =
+        current && stale ? current : await refreshAccessToken()
 
-        originalRequest.headers.Authorization =
-          `Bearer ${newAccessToken}`
+      originalRequest.headers.Authorization = `Bearer ${newAccessToken}`
 
-        return api(originalRequest)
-
-      } catch (refreshError) {
-        localStorage.removeItem('access')
-        localStorage.removeItem('refresh')
-
-        return Promise.reject(refreshError)
-      }
+      return api(originalRequest)
     }
 
     return Promise.reject(error)

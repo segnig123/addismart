@@ -56,3 +56,13 @@
 .view-button:hover {
   background: #444;
 }
+
+.product-category {
+  display: inline-block;
+  font-size: 12px;
+  color: #888;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 8px;
+  font-weight: 600;
+}

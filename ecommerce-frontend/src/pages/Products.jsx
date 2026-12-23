@@ -5,15 +5,38 @@ import './Products.css'
 
 function Products() {
   const [products, setProducts] = useState([])
+  const [categories, setCategories] = useState([])
+  const [selectedCategory, setSelectedCategory] = useState('all')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
   useEffect(() => {
-    const fetchProducts = async () => {
+    const fetchData = async () => {
       try {
-        const response = await api.get('/api/products/')
+        let allProducts = []
+        let nextPage = '/api/products/'
 
-        setProducts(response.data.results ?? response.data)
+        while (nextPage) {
+          const response = await api.get(nextPage)
+
+          allProducts = [
+            ...allProducts,
+            ...(response.data.results ?? response.data)
+          ]
+
+          nextPage = response.data.next
+            ? new URL(response.data.next).pathname +
+              new URL(response.data.next).search
+            : null
+        }
+
+        const categoryResponse = await api.get('/api/categories/')
+
+        const allCategories = categoryResponse.data.results
+          ?? categoryResponse.data
+
+        setProducts(allProducts)
+        setCategories(allCategories)
 
       } catch (err) {
         console.error('API Error:', err)
@@ -24,8 +47,15 @@ function Products() {
       }
     }
 
-    fetchProducts()
+    fetchData()
   }, [])
+
+  const filteredProducts =
+    selectedCategory === 'all'
+      ? products
+      : products.filter(
+          product => product.category === Number(selectedCategory)
+        )
 
   if (loading) {
     return <h2>Loading products...</h2>
@@ -40,14 +70,42 @@ function Products() {
 
       <h1>Our Products</h1>
 
-      {products.length === 0 ? (
-        <p>No products available.</p>
+      <div className="category-filters">
+
+        <button
+          className={selectedCategory === 'all' ? 'active' : ''}
+          onClick={() => setSelectedCategory('all')}
+        >
+          All Products
+        </button>
+
+        {categories.map(category => (
+          <button
+            key={category.id}
+            className={
+              selectedCategory === String(category.id) ? 'active' : ''
+            }
+            onClick={() => setSelectedCategory(String(category.id))}
+          >
+            {category.name}
+          </button>
+        ))}
+
+      </div>
+
+      <p className="product-count">
+        Showing {filteredProducts.length} products
+      </p>
+
+      {filteredProducts.length === 0 ? (
+        <p>No products found in this category.</p>
       ) : (
         <div className="products-grid">
-          {products.map((product) => (
+          {filteredProducts.map(product => (
             <ProductCard
               key={product.id}
               product={product}
+              categories={categories}
             />
           ))}
         </div>

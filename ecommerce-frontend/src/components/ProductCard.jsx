@@ -1,8 +1,12 @@
 import { Link } from 'react-router-dom'
 import './ProductCard.css'
 
-function ProductCard({ product }) {
+function ProductCard({ product, categories = [] }) {
   const image = product.image || product.image_url
+
+  const category = categories.find(
+    category => category.id === product.category
+  )
 
   return (
     <div className="product-card">
@@ -16,6 +20,11 @@ function ProductCard({ product }) {
       </div>
 
       <div className="product-info">
+
+        <span className="product-category">
+          {category?.name || 'Uncategorized'}
+        </span>
+
         <h3>{product.name}</h3>
 
         <p className="product-price">
@@ -28,6 +37,7 @@ function ProductCard({ product }) {
         >
           View Details
         </Link>
+
       </div>
 
     </div>

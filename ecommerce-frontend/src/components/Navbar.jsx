@@ -19,7 +19,7 @@ function Navbar() {
     <nav className="navbar">
 
       <Link to="/" className="navbar-logo">
-        MyStore
+        AddisMart | Ethiopian Online Shopping
       </Link>
 
       <div className="navbar-links">

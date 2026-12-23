@@ -77,7 +77,7 @@ function Register() {
         <h1>Create Account</h1>
 
         <p className="auth-subtitle">
-          Join MyStore and start shopping.
+          Join AddisMart and start shopping.
         </p>
 
         <form onSubmit={handleSubmit}>

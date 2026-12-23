@@ -40,7 +40,7 @@ function Home() {
         <div className="hero-content">
 
           <p className="hero-subtitle">
-            WELCOME TO MYSTORE
+            WELCOME TO AddisMart 
           </p>
 
           <h1>

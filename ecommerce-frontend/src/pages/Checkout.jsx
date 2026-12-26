@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useCart } from '../context/CartContext'
+import { useCart } from '../context/cart-context'
 import api from '../services/api'
-import { errorMessage, startPayment } from '../services/payments'
+import { startPayment } from '../services/payments'
+import { errorMessage } from '../utils/errors'
 
 const price = (value) => `$${Number(value).toFixed(2)}`
 

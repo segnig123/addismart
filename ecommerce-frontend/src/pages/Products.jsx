@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import api from '../services/api'
+import { errorMessage } from '../utils/errors'
+import { fetchAll } from '../utils/pagination'
 import ProductCard from '../components/ProductCard'
 
 function Products() {
@@ -20,45 +22,18 @@ function Products() {
   const setSelectedCategory = (value) => setParam('category', value)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [categoryError, setCategoryError] = useState('')
 
   useEffect(() => {
-    const fetchData = async () => {
-      try {
-        let allProducts = []
-        let nextPage = '/api/products/'
+    fetchAll(api, '/api/products/')
+      .then(setProducts)
+      .catch((err) => setError(errorMessage(err, 'Failed to load products.')))
+      .finally(() => setLoading(false))
 
-        while (nextPage) {
-          const response = await api.get(nextPage)
-
-          allProducts = [
-            ...allProducts,
-            ...(response.data.results ?? response.data)
-          ]
-
-          nextPage = response.data.next
-            ? new URL(response.data.next).pathname +
-              new URL(response.data.next).search
-            : null
-        }
-
-        const categoryResponse = await api.get('/api/categories/')
-
-        const allCategories = categoryResponse.data.results
-          ?? categoryResponse.data
-
-        setProducts(allProducts)
-        setCategories(allCategories)
-
-      } catch (err) {
-        console.error('API Error:', err)
-        setError('Failed to load products.')
-
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    fetchData()
+    // A category failure should not hide the products
+    fetchAll(api, '/api/categories/')
+      .then(setCategories)
+      .catch((err) => setCategoryError(errorMessage(err)))
   }, [])
 
   const filteredProducts = products.filter((product) =>
@@ -93,6 +68,10 @@ function Products() {
           <option value="price-desc">Price: high to low</option>
         </select>
       </div>
+
+      {categoryError && (
+        <p className="field-error" role="alert">Categories could not be loaded. {categoryError}</p>
+      )}
 
       <div className="category-filters">
 

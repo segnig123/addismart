@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import api from '../services/api'
-import { useCart } from '../context/CartContext'
-import { errorMessage, startPayment } from '../services/payments'
+import { useCart } from '../context/cart-context'
+import { startPayment } from '../services/payments'
+import { errorMessage } from '../utils/errors'
 
 function PaymentCancelled() {
   const [params] = useSearchParams()
@@ -29,9 +30,18 @@ function PaymentCancelled() {
   const cancel = () =>
     run(async () => {
       await api.post(`/api/orders/${orderId}/cancel/`)
-      await fetchCart({ silent: true })
+      await fetchCart()
       navigate('/cart')
     })
+
+  if (!orderId) {
+    return (
+      <main className="checkout-status">
+        <h2>Payment not completed</h2>
+        <Link to="/orders">See your orders</Link>
+      </main>
+    )
+  }
 
   return (
     <main className="checkout-status">
@@ -42,6 +52,7 @@ function PaymentCancelled() {
         <button onClick={resume} disabled={busy}>Resume payment</button>
         <button onClick={cancel} disabled={busy}>Cancel order</button>
       </div>
+      <p><Link to="/orders">See your orders</Link></p>
     </main>
   )
 }

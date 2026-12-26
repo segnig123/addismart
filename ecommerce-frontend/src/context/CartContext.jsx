@@ -1,107 +1,65 @@
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useState,
-  useCallback,
-  useRef,
-} from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import api from '../services/api'
-import { useAuth } from './AuthContext'
-
-const CartContext = createContext(null)
+import { errorMessage } from '../utils/errors'
+import { useAuth } from './auth-context'
+import { CartContext } from './cart-context'
 
 const EMPTY_CART = {
   items: [],
   total: 0,
 }
 
-// Extract useful error messages from Django
-function getErrorMessage(error) {
-  const data = error.response?.data
-
-  if (typeof data === 'string') {
-    return data
-  }
-
-  if (data && typeof data === 'object') {
-    if (data.detail) {
-      return data.detail
-    }
-
-    return Object.entries(data)
-      .map(([field, messages]) => {
-        const message = Array.isArray(messages)
-          ? messages.join(', ')
-          : String(messages)
-
-        return `${field}: ${message}`
-      })
-      .join(' ')
-  }
-
-  return error.message || 'Something went wrong.'
-}
-
 export function CartProvider({ children }) {
-  const {
-    isAuthenticated,
-    loading: authLoading,
-  } = useAuth()
+  const { user } = useAuth()
+  const userId = user?.id ?? null
 
-  const [cart, setCart] = useState(EMPTY_CART)
-  const [loading, setLoading] = useState(false)
+  // The cart is stored with its owner, so it can never show for someone else
+  const [state, setState] = useState({ owner: null, cart: EMPTY_CART, error: '' })
   const [updating, setUpdating] = useState(false)
-  const [error, setError] = useState('')
+
+  const mine = userId !== null && state.owner === userId
+  const cart = mine ? state.cart : EMPTY_CART
+  const error = mine ? state.error : ''
+  const loading = userId !== null && !mine
 
   // Prevent simultaneous cart modifications
   const mutationLock = useRef(false)
 
-  // 1. Retrieve cart from Django
-  const fetchCart = useCallback(async ({ silent = false } = {}) => {
-    if (!isAuthenticated) {
-      setCart(EMPTY_CART)
-      return
-    }
+  const saveCart = useCallback((owner, data) => {
+    setState({ owner, cart: data, error: '' })
+  }, [])
 
-    if (!silent) {
-      setLoading(true)
-    }
+  const saveError = useCallback((owner, err) => {
+    setState((current) => ({
+      owner,
+      cart: current.owner === owner ? current.cart : EMPTY_CART,
+      error: errorMessage(err),
+    }))
+  }, [])
+
+  // 1. Retrieve cart from Django
+  const fetchCart = useCallback(async () => {
+    if (userId === null) return
 
     try {
-      const response = await api.get('/api/cart/')
-
-      setCart(response.data)
-      setError('')
-
-      return response.data
-
+      const { data } = await api.get('/api/cart/')
+      saveCart(userId, data)
+      return data
     } catch (err) {
-      setError(getErrorMessage(err))
+      saveError(userId, err)
       throw err
-
-    } finally {
-      if (!silent) {
-        setLoading(false)
-      }
     }
-  }, [isAuthenticated])
+  }, [userId, saveCart, saveError])
 
-  // Load cart when authentication is ready
+  // Load the cart whenever someone signs in
   useEffect(() => {
-    if (authLoading) return
+    if (userId === null) return
 
-    if (isAuthenticated) {
-      fetchCart().catch((err) => {
-        console.error('Failed to load cart:', err)
-      })
-    } else {
-      setCart(EMPTY_CART)
-      setError('')
-      setLoading(false)
-    }
-  }, [authLoading, isAuthenticated, fetchCart])
+    api.get('/api/cart/')
+      .then(({ data }) => saveCart(userId, data))
+      .catch((err) => saveError(userId, err))
+  }, [userId, saveCart, saveError])
 
   // Common function for cart modifications
   const runCartMutation = async (request) => {
@@ -109,16 +67,16 @@ export function CartProvider({ children }) {
 
     mutationLock.current = true
     setUpdating(true)
-    setError('')
+    setState((current) => ({ ...current, error: '' }))
 
     try {
       await request()
 
       // Retrieve the updated cart from Django
-      await fetchCart({ silent: true })
+      await fetchCart()
 
     } catch (err) {
-      setError(getErrorMessage(err))
+      saveError(userId, err)
       throw err
 
     } finally {
@@ -188,15 +146,4 @@ export function CartProvider({ children }) {
       {children}
     </CartContext.Provider>
   )
-}
-
-// Custom hook
-export function useCart() {
-  const context = useContext(CartContext)
-
-  if (!context) {
-    throw new Error('useCart must be used inside CartProvider')
-  }
-
-  return context
 }

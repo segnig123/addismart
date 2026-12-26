@@ -1,21 +1,21 @@
-import { createContext, useContext, useEffect, useState } from 'react'
-import api from '../services/api'
-
-const AuthContext = createContext(null)
+import { useEffect, useState } from 'react'
+import api, { revokeSession } from '../services/api'
+import { AuthContext } from './auth-context'
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(
+    () => Boolean(localStorage.getItem('access'))
+  )
+  // Tells protected pages that the customer left on purpose
+  const [signedOut, setSignedOut] = useState(false)
 
   // Check whether the user is already authenticated
   useEffect(() => {
     const initializeAuth = async () => {
       const accessToken = localStorage.getItem('access')
 
-      if (!accessToken) {
-        setLoading(false)
-        return
-      }
+      if (!accessToken) return
 
       try {
         const response = await api.get('/api/accounts/profile/')
@@ -75,6 +75,7 @@ export function AuthProvider({ children }) {
       const profileResponse = await api.get('/api/accounts/profile/')
 
       setUser(profileResponse.data)
+      setSignedOut(false)
 
     } catch (error) {
       localStorage.removeItem('access')
@@ -84,12 +85,17 @@ export function AuthProvider({ children }) {
     }
   }
 
-  // Logout user
+  // Sign out here at once, then revoke the refresh token on the server
   const logout = () => {
+    const access = localStorage.getItem('access')
+    const refresh = localStorage.getItem('refresh')
+
     localStorage.removeItem('access')
     localStorage.removeItem('refresh')
-
+    setSignedOut(true)
     setUser(null)
+
+    return revokeSession(access, refresh)
   }
 
   const value = {
@@ -98,6 +104,7 @@ export function AuthProvider({ children }) {
     register,
     login,
     logout,
+    signedOut,
     isAuthenticated: Boolean(user),
   }
 
@@ -106,9 +113,4 @@ export function AuthProvider({ children }) {
       {children}
     </AuthContext.Provider>
   )
-}
-
-// Custom hook
-export function useAuth() {
-  return useContext(AuthContext)
 }

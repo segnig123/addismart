@@ -1,13 +1,14 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { useAuth } from '../context/AuthContext'
-import { useCart } from '../context/CartContext'
-import { errorMessage } from '../services/payments'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useAuth } from '../context/auth-context'
+import { useCart } from '../context/cart-context'
+import { errorMessage } from '../utils/errors'
 
 function ProductCard({ product, categories = [] }) {
   const { isAuthenticated } = useAuth()
   const { addToCart, updating } = useCart()
   const navigate = useNavigate()
+  const location = useLocation()
   const [status, setStatus] = useState('')
 
   const image = product.image || product.image_url
@@ -17,7 +18,7 @@ function ProductCard({ product, categories = [] }) {
   const url = `/products/${product.id}`
 
   const handleAdd = async () => {
-    if (!isAuthenticated) return navigate('/login')
+    if (!isAuthenticated) return navigate('/login', { state: { from: location } })
     setStatus('')
     try {
       await addToCart(product.id, 1)

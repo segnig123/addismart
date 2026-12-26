@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react'
-import { useParams, Link } from 'react-router-dom'
+import { useParams, useLocation, Link } from 'react-router-dom'
 
 import api from '../services/api'
-import { useCart } from '../context/CartContext'
-import { useAuth } from '../context/AuthContext'
+import { errorMessage } from '../utils/errors'
+import { useCart } from '../context/cart-context'
+import { useAuth } from '../context/auth-context'
 
 
 function ProductDetails() {
   const { id } = useParams()
+  const location = useLocation()
 
   const { addToCart, updating } = useCart()
   const { isAuthenticated } = useAuth()
@@ -32,7 +34,7 @@ function ProductDetails() {
 
       } catch (err) {
         console.error('Product fetching error:', err)
-        setError('Unable to load product details.')
+        setError(errorMessage(err, 'Unable to load product details.'))
 
       } finally {
         setLoading(false)
@@ -54,11 +56,7 @@ function ProductDetails() {
     } catch (err) {
       console.error('Add to cart error:', err)
 
-      setError(
-        typeof err.response?.data === 'object'
-          ? Object.values(err.response.data).flat().join(' ')
-          : 'Unable to add product to cart.'
-      )
+      setError(errorMessage(err, 'Unable to add product to cart.'))
     }
   }
 
@@ -169,7 +167,7 @@ function ProductDetails() {
 
           ) : (
 
-            <Link to="/login" className="add-cart-button login-to-buy">
+            <Link to="/login" state={{ from: location }} className="add-cart-button login-to-buy">
               Login to Add to Cart
             </Link>
 

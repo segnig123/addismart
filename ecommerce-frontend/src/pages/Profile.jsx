@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '../context/auth-context'
+import ChangePasswordForm from '../components/ChangePasswordForm'
 
 
 function Profile() {
@@ -29,6 +30,10 @@ function Profile() {
           </div>
 
         </div>
+
+        <p className="auth-link"><Link to="/orders">View my orders</Link></p>
+
+        <ChangePasswordForm />
 
         <Link to="/products" className="profile-button">
           Continue Shopping

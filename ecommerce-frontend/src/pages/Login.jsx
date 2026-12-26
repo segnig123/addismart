@@ -1,13 +1,16 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '../context/auth-context'
+import { loginErrorMessage } from '../utils/errors'
+import { redirectTarget } from '../utils/validation'
 
 
 function Login() {
   const navigate = useNavigate()
 
   const { login } = useAuth()
+  const { state } = useLocation()
 
   const [formData, setFormData] = useState({
     username: '',
@@ -33,12 +36,10 @@ function Login() {
     try {
       await login(formData)
 
-      navigate('/')
+      navigate(redirectTarget(state?.from), { replace: true })
 
     } catch (err) {
-      console.error('Login error:', err.response?.data)
-
-      setError('Invalid username or password.')
+      setError(loginErrorMessage(err))
 
     } finally {
       setLoading(false)
@@ -84,7 +85,9 @@ function Login() {
             />
           </div>
 
-          {error && <p className="auth-error">{error}</p>}
+          <p className="auth-link"><Link to="/forgot-password">Forgot password?</Link></p>
+
+          {error && <p className="auth-error" role="alert">{error}</p>}
 
           <button
             type="submit"
@@ -98,7 +101,7 @@ function Login() {
 
         <p className="auth-footer">
           Don't have an account?
-          <Link to="/register"> Register</Link>
+          <Link to="/register" state={state}> Register</Link>
         </p>
 
       </div>

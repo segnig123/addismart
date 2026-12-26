@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import api from '../services/api'
-import { useCart } from '../context/CartContext'
-import { errorMessage } from '../services/payments'
+import { useCart } from '../context/cart-context'
+import { errorMessage } from '../utils/errors'
 
 const MAX_CHECKS = 15
 
@@ -28,7 +28,7 @@ function PaymentSuccess() {
         setOrder(data)
 
         if (data.status !== 'pending') {
-          fetchCart({ silent: true }).catch(() => {})
+          fetchCart().catch(() => {})
           return
         }
 
@@ -69,6 +69,7 @@ function PaymentSuccess() {
     <main className="checkout-status" role="status">
       <h2>{title}</h2>
       <p>{text}</p>
+      {order && <p><Link to={`/orders/${order.id}`}>View your order</Link></p>}
       <Link to="/products">Continue shopping</Link>
     </main>
   )

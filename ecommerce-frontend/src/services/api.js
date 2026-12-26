@@ -22,11 +22,19 @@ api.interceptors.request.use((config) => {
 let refreshing = null
 
 function refreshAccessToken() {
-  refreshing ??= axios
-    .post(`${baseURL}/api/accounts/token/refresh/`, {
-      refresh: localStorage.getItem('refresh'),
-    })
+  if (refreshing) return refreshing
+
+  const used = localStorage.getItem('refresh')
+
+  refreshing = axios
+    .post(`${baseURL}/api/accounts/token/refresh/`, { refresh: used })
     .then(({ data }) => {
+      // Signed out (or signed in again) while waiting: discard and revoke
+      if (localStorage.getItem('refresh') !== used) {
+        revokeSession(data.access, data.refresh)
+        throw new Error('Session ended')
+      }
+
       localStorage.setItem('access', data.access)
 
       if (data.refresh) {
@@ -50,6 +58,38 @@ function refreshAccessToken() {
     })
 
   return refreshing
+}
+
+// Blacklist a refresh token. Never throws: the browser is already signed out,
+// and an unreachable server only means the token expires on its own.
+export async function revokeSession(access, refresh) {
+  if (!refresh) return false
+
+  const logout = (accessToken, refreshToken) =>
+    axios.post(
+      `${baseURL}/api/accounts/logout/`,
+      { refresh: refreshToken },
+      { headers: { Authorization: `Bearer ${accessToken}` }, timeout: 60000 }
+    )
+
+  try {
+    await logout(access, refresh)
+  } catch (error) {
+    if (error.response?.status !== 401) return false
+
+    // The access token had expired: rotate once, then revoke the new pair
+    try {
+      const { data } = await axios.post(
+        `${baseURL}/api/accounts/token/refresh/`,
+        { refresh }
+      )
+      await logout(data.access, data.refresh)
+    } catch {
+      return false
+    }
+  }
+
+  return true
 }
 
 // Handle expired access tokens

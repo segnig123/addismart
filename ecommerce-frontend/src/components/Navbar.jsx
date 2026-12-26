@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
-import { useAuth } from '../context/AuthContext'
-import { useCart } from '../context/CartContext'
+import { useAuth } from '../context/auth-context'
+import { useCart } from '../context/cart-context'
 import Icon from './Icon'
 
 function Navbar() {
@@ -11,8 +11,9 @@ function Navbar() {
   const navigate = useNavigate()
 
   const handleLogout = () => {
+    setOpen(false)
     logout()
-    navigate('/login', { replace: true })
+    navigate('/', { replace: true })
   }
 
   const handleSearch = (e) => {
@@ -41,6 +42,7 @@ function Navbar() {
         <NavLink to="/products">Products</NavLink>
         {!loading && (isAuthenticated ? (
           <>
+            <NavLink to="/orders">My orders</NavLink>
             <NavLink to="/profile"><Icon name="user" />{user?.username || 'Profile'}</NavLink>
             <button onClick={handleLogout}>Log out</button>
           </>

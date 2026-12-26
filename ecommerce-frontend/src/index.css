@@ -114,3 +114,19 @@ aside.cart-summary,aside.checkout-card{position:sticky;top:90px}
   .cart-item-subtotal{grid-column:2;text-align:left}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.orders-page{max-width:860px}
+.order-card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:1.25rem;margin-bottom:1rem;overflow-wrap:anywhere}
+.order-head,.order-items li,.order-total,.order-badges,.order-actions{display:flex;flex-wrap:wrap;gap:.75rem;justify-content:space-between;align-items:center}
+.order-head h2{font-size:1.2rem}
+.status{padding:.15rem .7rem;border-radius:99px;background:var(--bg);border:1px solid var(--line);font-size:.85rem;font-weight:600}
+.status-confirmed,.status-processing,.status-shipped,.status-delivered{color:var(--green)}
+.status-cancelled{color:var(--red)}
+.order-items{margin:1rem 0;border-block:1px solid var(--line);padding:.5rem 0}
+.order-shipping{margin-bottom:1rem}.order-shipping dt{font-weight:600}.order-shipping dd{margin-bottom:.5rem;white-space:pre-line}
+.order-total{font-weight:600;margin-bottom:.75rem}
+.order-actions{justify-content:flex-start}
+button.secondary{background:#fff;color:var(--ink);border:1px solid var(--line)}
+button.danger{background:var(--red)}
+.password-form{margin-top:2rem;padding-top:1.5rem;border-top:1px solid var(--line)}
+.auth-link{margin-top:1rem;text-align:right}

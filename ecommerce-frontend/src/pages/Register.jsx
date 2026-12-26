@@ -1,13 +1,15 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '../context/auth-context'
+import { errorMessage } from '../utils/errors'
 
 
 function Register() {
   const navigate = useNavigate()
 
   const { register } = useAuth()
+  const { state } = useLocation()
 
   const [formData, setFormData] = useState({
     username: '',
@@ -48,20 +50,10 @@ function Register() {
         password,
       })
 
-      navigate('/login')
+      navigate('/login', { state })
 
     } catch (err) {
-      console.error('Registration error:', err.response?.data)
-
-      const errors = err.response?.data
-
-      if (errors && typeof errors === 'object') {
-        setError(
-          Object.values(errors).flat().join(' ')
-        )
-      } else {
-        setError('Registration failed. Please try again.')
-      }
+      setError(errorMessage(err, 'Registration failed. Please try again.'))
 
     } finally {
       setLoading(false)
@@ -148,7 +140,7 @@ function Register() {
 
         <p className="auth-footer">
           Already have an account?
-          <Link to="/login"> Login</Link>
+          <Link to="/login" state={state}> Login</Link>
         </p>
 
       </div>
